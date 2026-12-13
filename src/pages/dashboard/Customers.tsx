@@ -35,7 +35,7 @@ export default function Customers() {
     return customers.filter(
       (c) =>
         c.full_name.toLowerCase().includes(q) ||
-        c.email.toLowerCase().includes(q) ||
+        (c.email ?? '').toLowerCase().includes(q) ||
         c.phone.replace(/[^0-9]/g, '').includes(q.replace(/[^0-9]/g, ''))
     )
   }, [customers, search])
@@ -81,12 +81,14 @@ export default function Customers() {
             </Card>
           ) : (
             <Card className="overflow-x-auto p-0">
-              <table className="w-full min-w-[720px] text-left text-sm">
+              <table className="w-full min-w-[860px] text-left text-sm">
                 <thead>
                   <tr className="border-b border-night-600 text-xs uppercase tracking-wide text-brand-200/50">
                     <th className="px-5 py-3 font-semibold">Name</th>
+                    <th className="px-5 py-3 font-semibold">Type</th>
                     <th className="px-5 py-3 font-semibold">Phone</th>
                     <th className="px-5 py-3 font-semibold">Email</th>
+                    <th className="px-5 py-3 font-semibold">Points</th>
                     <th className="px-5 py-3 font-semibold">Birthday</th>
                     <th className="px-5 py-3 font-semibold">Marketing</th>
                     <th className="px-5 py-3 font-semibold">Joined</th>
@@ -96,8 +98,20 @@ export default function Customers() {
                   {filtered.map((customer) => (
                     <tr key={customer.id} className="hover:bg-night-700/40">
                       <td className="px-5 py-3 font-medium text-white">{customer.full_name}</td>
+                      <td className="px-5 py-3">
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+                            customer.auth_user_id
+                              ? 'bg-emerald-500/15 text-emerald-300'
+                              : 'bg-night-700 text-brand-200/60'
+                          }`}
+                        >
+                          {customer.auth_user_id ? 'Registered' : 'Guest'}
+                        </span>
+                      </td>
                       <td className="px-5 py-3 text-brand-100/70">{customer.phone}</td>
-                      <td className="px-5 py-3 text-brand-100/70">{customer.email}</td>
+                      <td className="px-5 py-3 text-brand-100/70">{customer.email ?? '—'}</td>
+                      <td className="px-5 py-3 font-bold text-brand-300">{customer.loyalty_points}</td>
                       <td className="px-5 py-3 text-brand-100/70">{customer.birthday}</td>
                       <td className="px-5 py-3">
                         <span

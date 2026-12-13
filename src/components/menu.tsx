@@ -10,12 +10,12 @@ const dietaryIcons: Record<string, { icon: typeof Leaf; className: string }> = {
   Halal: { icon: BadgeCheck, className: 'text-sky-300 bg-sky-500/15' },
 }
 
-export function FoodCard({ item }: { item: MenuItem }) {
-  return (
+export function FoodCard({ item, onOpen }: { item: MenuItem; onOpen?: (item: MenuItem) => void }) {
+  const body = (
     <article
       className={`group overflow-hidden rounded-2xl border border-night-600 bg-night-800/70 shadow-card transition hover:border-brand-500/40 ${
         item.is_available ? '' : 'opacity-70'
-      }`}
+      } ${onOpen ? 'cursor-pointer' : ''}`}
     >
       <div className="relative h-36 w-full overflow-hidden">
         <FoodImage src={item.image_url} alt={item.name} />
@@ -64,16 +64,24 @@ export function FoodCard({ item }: { item: MenuItem }) {
       </div>
     </article>
   )
+  if (!onOpen) return body
+  return (
+    <button type="button" onClick={() => onOpen(item)} className="w-full text-left">
+      {body}
+    </button>
+  )
 }
 
 export function MenuSection({
   id,
   title,
   items,
+  onOpen,
 }: {
   id: string
   title: string
   items: MenuItem[]
+  onOpen?: (item: MenuItem) => void
 }) {
   if (items.length === 0) return null
   return (
@@ -86,7 +94,7 @@ export function MenuSection({
       </h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {items.map((item) => (
-          <FoodCard key={item.id} item={item} />
+          <FoodCard key={item.id} item={item} onOpen={onOpen} />
         ))}
       </div>
     </section>

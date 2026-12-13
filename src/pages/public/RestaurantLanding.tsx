@@ -11,10 +11,15 @@ import {
   Mail,
   Globe,
   MessageCircle,
+  Search,
+  ShoppingBag,
   Twitter,
 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import { formatDayHours, todayKey } from '../../lib/format'
+import { useCart } from '../../context/CartContext'
+import ItemDetailModal from '../../components/ItemDetailModal'
 import {
   describeReward,
   DAYS,
@@ -135,6 +140,9 @@ export default function RestaurantLanding() {
   const [menu, setMenu] = useState<MenuItem[] | null>(null)
   const [claimOpen, setClaimOpen] = useState(false)
   const [activeCategory, setActiveCategory] = useState<string | null>(null)
+  const [search, setSearch] = useState('')
+  const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null)
+  const cart = useCart()
 
   useEffect(() => {
     if (!slug) return
@@ -144,6 +152,8 @@ export default function RestaurantLanding() {
       setResult(res)
       if (res.state === 'ready' && res.restaurant) {
         recordVisit(res.restaurant, res.table)
+        if (res.table) sessionStorage.setItem('orderTableId', res.table.id)
+        else sessionStorage.removeItem('orderTableId')
         const [offer, menuItems] = await Promise.all([
           loadWelcomeOffer(res.restaurant.id),
           loadMenu(res.restaurant.id),
@@ -164,7 +174,21 @@ export default function RestaurantLanding() {
     return [...new Set(menu.map((item) => item.category))]
   }, [menu])
 
-  const featured = useMemo(() => menu?.filter((item) => item.is_featured && item.is_available) ?? [], [menu])
+  const featured = useMemo(
+    () => menu?.filter((item) => item.is_featured && item.is_available) ?? [],
+    [menu]
+  )
+
+  const searchFiltered = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return null
+    return (menu ?? []).filter(
+      (item) =>
+        item.name.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        item.ingredients.some((ing) => ing.toLowerCase().includes(q))
+    )
+  }, [menu, search])
 
   const itemsByCategory = useMemo(() => {
     const grouped = new Map<string, MenuItem[]>()
@@ -199,9 +223,22 @@ export default function RestaurantLanding() {
   }
 
   return (
-    <div className="glow-bg min-h-screen pb-16">
+    <div className="glow-bg min-h-screen pb-28">
       {claimOpen && welcomeOffer && restaurant && (
         <ClaimOfferModal restaurant={restaurant} offer={welcomeOffer} onClose={() => setClaimOpen(false)} />
+      )}
+      {selectedItem && (
+        <ItemDetailModal item={selectedItem} onClose={() => setSelectedItem(null)} />
+      )}
+
+      {cart.itemCount > 0 && (
+        <Link
+          to={`/r/${restaurant.slug}/cart`}
+          className="fixed bottom-5 left-1/2 z-40 flex w-[calc(100%-2.5rem)] max-w-md -translate-x-1/2 items-center justify-center gap-3 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-500 py-4 text-sm font-bold text-white shadow-glow"
+        >
+          <ShoppingBag size={18} />
+          View cart · {cart.itemCount} {cart.itemCount === 1 ? 'item' : 'items'}
+        </Link>
       )}
 
       <div className="relative h-56 w-full overflow-hidden">
@@ -271,40 +308,72 @@ export default function RestaurantLanding() {
               )}
             </div>
 
-            {categories.length > 1 && (
-              <nav className="sticky top-2 z-20 -mx-5 mb-5 overflow-x-auto px-5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <div className="flex w-max gap-2 rounded-full border border-night-600 bg-night-900/90 p-1.5 backdrop-blur">
-                  {categories.map((category) => (
-                    <button
-                      key={category}
-                      onClick={() => scrollToCategory(category)}
-                      className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                        activeCategory === category
-                          ? 'bg-brand-600 text-white shadow-glow'
-                          : 'text-brand-100/60 hover:bg-night-700 hover:text-brand-100'
-                      }`}
-                    >
-                      {category}
-                    </button>
-                  ))}
-                </div>
-              </nav>
-            )}
-
-            {featured.length > 0 && (
-              <MenuSection id="cat-featured" title="Chef's picks" items={featured} />
-            )}
-
-            {menu === null ? null : categories.length === 0 ? (
-              <MenuEmptyState />
-            ) : (
-              <div className="space-y-8">
-                {categories.map((category) => (
-                  <div key={category} id={`cat-${category}`} className="scroll-mt-20">
-                    <MenuSection id={`items-${category}`} title={category} items={itemsByCategory.get(category) ?? []} />
-                  </div>
-                ))}
+            {categories.length > 0 && (
+              <div className="relative mb-4">
+                <Search size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-brand-200/40" />
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search dishes, ingredients…"
+                  aria-label="Search the menu"
+                  className="w-full rounded-full border border-night-600 bg-night-800/80 py-3 pl-11 pr-4 text-sm text-white placeholder:text-brand-200/30 outline-none focus:border-brand-500"
+                />
               </div>
+            )}
+
+            {searchFiltered !== null ? (
+              <div className="space-y-4">
+                {searchFiltered.length === 0 ? (
+                  <p className="rounded-2xl border border-night-600 bg-night-800/60 p-6 text-center text-sm text-brand-200/50">
+                    Nothing matches "{search}". Try another dish or ingredient.
+                  </p>
+                ) : (
+                  <MenuSection id="cat-search" title={`Results for "${search}"`} items={searchFiltered} onOpen={setSelectedItem} />
+                )}
+              </div>
+            ) : (
+              <>
+                {categories.length > 1 && (
+                  <nav className="sticky top-2 z-20 -mx-5 mb-5 overflow-x-auto px-5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    <div className="flex w-max gap-2 rounded-full border border-night-600 bg-night-900/90 p-1.5 backdrop-blur">
+                      {categories.map((category) => (
+                        <button
+                          key={category}
+                          onClick={() => scrollToCategory(category)}
+                          className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                            activeCategory === category
+                              ? 'bg-brand-600 text-white shadow-glow'
+                              : 'text-brand-100/60 hover:bg-night-700 hover:text-brand-100'
+                          }`}
+                        >
+                          {category}
+                        </button>
+                      ))}
+                    </div>
+                  </nav>
+                )}
+
+                {featured.length > 0 && (
+                  <MenuSection id="cat-featured" title="Chef's picks" items={featured} onOpen={setSelectedItem} />
+                )}
+
+                {menu === null ? null : categories.length === 0 ? (
+                  <MenuEmptyState />
+                ) : (
+                  <div className="space-y-8">
+                    {categories.map((category) => (
+                      <div key={category} id={`cat-${category}`} className="scroll-mt-20">
+                        <MenuSection
+                          id={`items-${category}`}
+                          title={category}
+                          items={itemsByCategory.get(category) ?? []}
+                          onOpen={setSelectedItem}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
             )}
           </section>
 

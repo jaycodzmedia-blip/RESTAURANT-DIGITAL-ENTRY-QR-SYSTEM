@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import RestaurantLanding from '../public/RestaurantLanding'
+import { CartProvider } from '../../context/CartContext'
 import type { Restaurant } from '../../lib/types'
 
 const insertVisit = vi.fn().mockResolvedValue({ error: null })
@@ -150,10 +151,12 @@ const mockMenuItems = [
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/r/:slug" element={<RestaurantLanding />} />
-        <Route path="/r/:slug/t/:code" element={<RestaurantLanding />} />
-      </Routes>
+      <CartProvider>
+        <Routes>
+          <Route path="/r/:slug" element={<RestaurantLanding />} />
+          <Route path="/r/:slug/t/:code" element={<RestaurantLanding />} />
+        </Routes>
+      </CartProvider>
     </MemoryRouter>
   )
 }

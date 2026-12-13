@@ -78,13 +78,98 @@ export interface Customer {
   restaurant_id: string
   full_name: string
   phone: string
-  email: string
+  email: string | null
   birthday: string
+  auth_user_id: string | null
+  loyalty_points: number
+  referral_code: string | null
   marketing_consent: boolean
   marketing_consent_at: string | null
   terms_accepted_at: string
   created_at: string
   updated_at: string
+}
+
+export interface OrderItem {
+  id: string
+  order_id: string
+  menu_item_id: string | null
+  name: string
+  unit_price: number
+  quantity: number
+  customizations: string[]
+  special_instructions: string | null
+  line_total: number
+}
+
+export type OrderStatus = 'pending' | 'confirmed' | 'preparing' | 'ready' | 'completed' | 'cancelled'
+export type PaymentMethod = 'cash' | 'momo' | 'card'
+export type PaymentStatus = 'pending' | 'paid' | 'failed'
+
+export interface Order {
+  id: string
+  restaurant_id: string
+  order_number: string
+  customer_id: string | null
+  table_id: string | null
+  customer_name: string
+  customer_phone: string
+  status: OrderStatus
+  payment_method: PaymentMethod
+  payment_status: PaymentStatus
+  subtotal: number
+  service_charge: number
+  total: number
+  notes: string | null
+  estimated_ready_at: string | null
+  created_at: string
+  updated_at: string
+  order_items?: OrderItem[]
+}
+
+export interface RewardClaimInfo {
+  status: 'pending' | 'claimed' | 'expired'
+  reward_points: number
+  expires_at: string
+  restaurant_name: string
+  restaurant_slug: string
+  order_number: string
+  order_total: number
+}
+
+export interface PlaceOrderResult {
+  order_number: string
+  total: number
+  points_earned: number
+  reward_token: string | null
+  estimated_ready_at: string
+}
+
+export interface RestaurantSettings {
+  restaurant_id: string
+  points_per_currency: number
+  signup_bonus_points: number
+  service_charge_percent: number
+  prep_time_minutes: number
+  updated_at: string
+}
+
+export interface LoyaltyTransaction {
+  id: string
+  customer_id: string
+  order_id: string | null
+  points_delta: number
+  reason: string
+  created_at: string
+}
+
+export const orderStatusLabels: Record<OrderStatus, string> = {
+  pending: 'Placed',
+  confirmed: 'Confirmed',
+  preparing: 'Preparing',
+  ready: 'Ready',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
 }
 
 export interface CustomerReward {

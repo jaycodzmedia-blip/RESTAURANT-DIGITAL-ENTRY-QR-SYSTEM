@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Plus, Power, Trash2, Pencil, Ticket } from 'lucide-react'
+import { Plus, Power, Trash2, Pencil, Ticket, Settings2 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
-import { describeReward, rewardTypeLabels, type Offer, type RewardType } from '../../lib/types'
+import { describeReward, rewardTypeLabels, type Offer, type RestaurantSettings, type RewardType } from '../../lib/types'
 import { Alert, Button, Card, Field, Input, Select, Textarea } from '../../components/ui'
 
 interface OfferFormState {
@@ -37,6 +37,18 @@ export default function Offers() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState<OfferFormState>(emptyForm)
   const [saving, setSaving] = useState(false)
+  const [settings, setSettings] = useState<RestaurantSettings | null>(null)
+  const [settingsSaving, setSettingsSaving] = useState(false)
+
+  useEffect(() => {
+    if (!restaurant) return
+    supabase
+      .from('restaurant_settings')
+      .select('*')
+      .eq('restaurant_id', restaurant.id)
+      .maybeSingle()
+      .then(({ data }) => setSettings((data as RestaurantSettings) ?? null))
+  }, [restaurant])
 
   useEffect(() => {
     if (!restaurant) return
@@ -136,6 +148,35 @@ export default function Offers() {
   }
 
   const set = (patch: Partial<OfferFormState>) => setForm((prev) => ({ ...prev, ...patch }))
+
+  const handleSaveSettings = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!restaurant || !settings) return
+    setError(null)
+    setNotice(null)
+    setSettingsSaving(true)
+    const { data, error: updateError } = await supabase
+      .from('restaurant_settings')
+      .update({
+        points_per_currency: Number(settings.points_per_currency) || 0,
+        signup_bonus_points: Math.max(0, Number(settings.signup_bonus_points) || 0),
+        service_charge_percent: Math.max(0, Number(settings.service_charge_percent) || 0),
+        prep_time_minutes: Math.max(1, Number(settings.prep_time_minutes) || 20),
+      })
+      .eq('restaurant_id', restaurant.id)
+      .select()
+      .single()
+    setSettingsSaving(false)
+    if (updateError) {
+      setError(updateError.message)
+      return
+    }
+    setSettings(data as RestaurantSettings)
+    setNotice('Loyalty and ordering settings saved.')
+  }
+
+  const updateSetting = (patch: Partial<RestaurantSettings>) =>
+    setSettings((prev) => (prev ? { ...prev, ...patch } : prev))
 
   return (
     <div className="space-y-6">
@@ -263,6 +304,63 @@ export default function Offers() {
               before ordering.
             </p>
           </div>
+        </Card>
+      )}
+
+      {settings && (
+        <Card>
+          <form onSubmit={handleSaveSettings} className="space-y-4">
+            <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-brand-200/60">
+              <Settings2 size={15} /> Loyalty & ordering
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <Field label="Points per GHS spent" htmlFor="set-ppc">
+                <Input
+                  id="set-ppc"
+                  type="number"
+                  min={0}
+                  step="0.1"
+                  value={settings.points_per_currency}
+                  onChange={(e) => updateSetting({ points_per_currency: Number(e.target.value) })}
+                />
+              </Field>
+              <Field label="Signup bonus points" htmlFor="set-bonus">
+                <Input
+                  id="set-bonus"
+                  type="number"
+                  min={0}
+                  value={settings.signup_bonus_points}
+                  onChange={(e) => updateSetting({ signup_bonus_points: Number(e.target.value) })}
+                />
+              </Field>
+              <Field label="Service charge (%)" htmlFor="set-service">
+                <Input
+                  id="set-service"
+                  type="number"
+                  min={0}
+                  step="0.5"
+                  value={settings.service_charge_percent}
+                  onChange={(e) => updateSetting({ service_charge_percent: Number(e.target.value) })}
+                />
+              </Field>
+              <Field label="Prep time (minutes)" htmlFor="set-prep">
+                <Input
+                  id="set-prep"
+                  type="number"
+                  min={1}
+                  value={settings.prep_time_minutes}
+                  onChange={(e) => updateSetting({ prep_time_minutes: Number(e.target.value) })}
+                />
+              </Field>
+            </div>
+            <p className="text-xs text-brand-200/40">
+              Guests earn points when they claim their post-order reward. Points are calculated from
+              the order total and never awarded twice for the same order.
+            </p>
+            <Button type="submit" loading={settingsSaving}>
+              Save settings
+            </Button>
+          </form>
         </Card>
       )}
 
