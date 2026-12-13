@@ -9,6 +9,8 @@ import Overview from './pages/dashboard/Overview'
 import RestaurantProfile from './pages/dashboard/RestaurantProfile'
 import QrCodes from './pages/dashboard/QrCodes'
 import QrPrint from './pages/dashboard/QrPrint'
+import Offers from './pages/dashboard/Offers'
+import Customers from './pages/dashboard/Customers'
 import NotFound from './pages/NotFound'
 
 export default function App() {
@@ -25,6 +27,8 @@ export default function App() {
           <Route path="profile" element={<RestaurantProfile />} />
           <Route path="qr" element={<QrCodes />} />
           <Route path="qr/print" element={<QrPrint />} />
+          <Route path="offers" element={<Offers />} />
+          <Route path="customers" element={<Customers />} />
         </Route>
       </Route>
       <Route path="*" element={<NotFound />} />

@@ -1,5 +1,78 @@
 export type UserRole = 'super_admin' | 'restaurant_owner' | 'staff'
 
+export type RewardType = 'free_appetizer' | 'percent_discount' | 'fixed_discount' | 'custom'
+
+export interface Offer {
+  id: string
+  restaurant_id: string
+  title: string
+  description: string
+  reward_type: RewardType
+  reward_value: number
+  reward_label: string
+  validity_days: number
+  max_redemptions: number | null
+  redemption_count: number
+  is_active: boolean
+  starts_at: string
+  expires_at: string | null
+  created_at: string
+}
+
+export interface Customer {
+  id: string
+  restaurant_id: string
+  full_name: string
+  phone: string
+  email: string
+  birthday: string
+  marketing_consent: boolean
+  marketing_consent_at: string | null
+  terms_accepted_at: string
+  created_at: string
+  updated_at: string
+}
+
+export interface CustomerReward {
+  id: string
+  customer_id: string
+  offer_id: string
+  code: string
+  status: 'active' | 'redeemed' | 'expired'
+  claimed_at: string
+  expires_at: string
+  redeemed_at: string | null
+  redeemed_by: string | null
+}
+
+export interface ClaimResult {
+  already_claimed: boolean
+  reward_code: string
+  reward_title: string
+  expires_at: string
+}
+
+export const rewardTypeLabels: Record<RewardType, string> = {
+  free_appetizer: 'Free appetizer',
+  percent_discount: 'Percentage discount',
+  fixed_discount: 'Fixed discount',
+  custom: 'Custom reward',
+}
+
+export function describeReward(offer: Pick<Offer, 'reward_type' | 'reward_value' | 'reward_label'>): string {
+  if (offer.reward_label) return offer.reward_label
+  switch (offer.reward_type) {
+    case 'free_appetizer':
+      return 'Free appetizer'
+    case 'percent_discount':
+      return `${offer.reward_value}% off`
+    case 'fixed_discount':
+      return `GHS ${offer.reward_value} off`
+    default:
+      return 'Special reward'
+  }
+}
+
 export interface Profile {
   id: string
   full_name: string

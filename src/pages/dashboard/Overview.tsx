@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Eye, QrCode as QrIcon, Store, TrendingUp } from 'lucide-react'
+import { Eye, QrCode as QrIcon, Store, Ticket, Users, TrendingUp } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { formatDateTime } from '../../lib/format'
@@ -12,6 +12,8 @@ export default function Overview() {
   const [totalVisits, setTotalVisits] = useState<number | null>(null)
   const [weekVisits, setWeekVisits] = useState<number | null>(null)
   const [qrVisits, setQrVisits] = useState<number | null>(null)
+  const [customerCount, setCustomerCount] = useState<number | null>(null)
+  const [activeRewards, setActiveRewards] = useState<number | null>(null)
   const [recent, setRecent] = useState<VisitEvent[]>([])
   const [error, setError] = useState<string | null>(null)
 
@@ -24,7 +26,7 @@ export default function Overview() {
     const run = async () => {
       const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
 
-      const [total, week, qr, recentEvents] = await Promise.all([
+      const [total, week, qr, recentEvents, customersCount, rewardsCount] = await Promise.all([
         supabase.from('visit_events').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId),
         supabase
           .from('visit_events')
@@ -42,16 +44,23 @@ export default function Overview() {
           .eq('restaurant_id', restaurantId)
           .order('visited_at', { ascending: false })
           .limit(8),
+        supabase.from('customers').select('id', { count: 'exact', head: true }).eq('restaurant_id', restaurantId),
+        supabase
+          .from('customer_rewards')
+          .select('id', { count: 'exact', head: true })
+          .eq('status', 'active'),
       ])
 
       if (cancelled) return
-      if (total.error || week.error || qr.error || recentEvents.error) {
-        setError('Could not load visit analytics.')
+      if (total.error || week.error || qr.error || recentEvents.error || customersCount.error || rewardsCount.error) {
+        setError('Could not load analytics.')
         return
       }
       setTotalVisits(total.count ?? 0)
       setWeekVisits(week.count ?? 0)
       setQrVisits(qr.count ?? 0)
+      setCustomerCount(customersCount.count ?? 0)
+      setActiveRewards(rewardsCount.count ?? 0)
       setRecent((recentEvents.data as VisitEvent[]) ?? [])
     }
 
@@ -80,6 +89,28 @@ export default function Overview() {
         <Card>
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-brand-600/20 p-2.5 text-brand-300">
+              <Users size={20} />
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand-200/50">Customers</p>
+              <p className="text-2xl font-bold text-white">{customerCount ?? '—'}</p>
+            </div>
+          </div>
+        </Card>
+        <Card>
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-brand-600/20 p-2.5 text-brand-300">
+              <Ticket size={20} />
+            </div>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand-200/50">Active rewards</p>
+              <p className="text-2xl font-bold text-white">{activeRewards ?? '—'}</p>
+            </div>
+          </div>
+        </Card>
+        <Card>
+          <div className="flex items-center gap-3">
+            <div className="rounded-xl bg-brand-600/20 p-2.5 text-brand-300">
               <Eye size={20} />
             </div>
             <div>
@@ -88,13 +119,16 @@ export default function Overview() {
             </div>
           </div>
         </Card>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Card>
           <div className="flex items-center gap-3">
             <div className="rounded-xl bg-brand-600/20 p-2.5 text-brand-300">
               <TrendingUp size={20} />
             </div>
             <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand-200/50">Last 7 days</p>
+              <p className="text-xs font-semibold uppercase tracking-wide text-brand-200/50">Visits last 7 days</p>
               <p className="text-2xl font-bold text-white">{weekVisits ?? '—'}</p>
             </div>
           </div>

@@ -36,6 +36,23 @@ vi.mock('../../lib/supabase', () => ({
       if (table === 'visit_events') {
         return { insert: insertVisit }
       }
+      if (table === 'offers') {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                lte: () => ({
+                  or: () => ({
+                    order: () => ({
+                      limit: () => Promise.resolve({ data: [], error: null }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
+        }
+      }
       throw new Error(`unexpected table ${table}`)
     }),
   },

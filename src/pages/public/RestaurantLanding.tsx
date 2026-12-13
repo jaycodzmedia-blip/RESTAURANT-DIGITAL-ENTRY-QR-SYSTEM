@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Clock,
   Facebook,
+  Gift,
   Instagram,
   MapPin,
   Music2,
@@ -15,8 +16,9 @@ import {
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { formatDayHours, todayKey } from '../../lib/format'
-import { DAYS, type Restaurant, type RestaurantTable, type SocialLinks } from '../../lib/types'
+import { describeReward, DAYS, type Offer, type Restaurant, type RestaurantTable, type SocialLinks } from '../../lib/types'
 import { Alert, PageLoader } from '../../components/ui'
+import ClaimOfferModal from '../../components/ClaimOfferModal'
 
 type LoadState = 'loading' | 'ready' | 'not_found'
 
@@ -94,18 +96,37 @@ const socialLabels: Record<keyof SocialLinks, string> = {
   x: 'X (Twitter)',
 }
 
+async function loadWelcomeOffer(restaurantId: string): Promise<Offer | null> {
+  const { data } = await supabase
+    .from('offers')
+    .select('*')
+    .eq('restaurant_id', restaurantId)
+    .eq('is_active', true)
+    .lte('starts_at', new Date().toISOString())
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+    .order('created_at', { ascending: false })
+    .limit(1)
+  return (data as Offer[] | null)?.[0] ?? null
+}
+
 export default function RestaurantLanding() {
   const { slug, code } = useParams<{ slug: string; code: string }>()
   const [result, setResult] = useState<LoadResult>({ state: 'loading', restaurant: null, table: null })
+  const [welcomeOffer, setWelcomeOffer] = useState<Offer | null>(null)
+  const [claimOpen, setClaimOpen] = useState(false)
   const [menuRequested, setMenuRequested] = useState(false)
 
   useEffect(() => {
     if (!slug) return
     let cancelled = false
-    loadRestaurant(slug, code).then((res) => {
+    loadRestaurant(slug, code).then(async (res) => {
       if (cancelled) return
       setResult(res)
-      if (res.state === 'ready' && res.restaurant) recordVisit(res.restaurant, res.table)
+      if (res.state === 'ready' && res.restaurant) {
+        recordVisit(res.restaurant, res.table)
+        const offer = await loadWelcomeOffer(res.restaurant.id)
+        if (!cancelled) setWelcomeOffer(offer)
+      }
     })
     return () => {
       cancelled = true
@@ -132,6 +153,9 @@ export default function RestaurantLanding() {
 
   return (
     <div className="glow-bg min-h-screen pb-16">
+      {claimOpen && welcomeOffer && restaurant && (
+        <ClaimOfferModal restaurant={restaurant} offer={welcomeOffer} onClose={() => setClaimOpen(false)} />
+      )}
       <div className="relative h-52 w-full overflow-hidden">
         {restaurant.cover_url ? (
           <img src={restaurant.cover_url} alt={restaurant.name} className="h-full w-full object-cover" />
@@ -165,6 +189,28 @@ export default function RestaurantLanding() {
           )}
           {restaurant.description && (
             <p className="mt-3 text-sm leading-relaxed text-brand-100/70">{restaurant.description}</p>
+          )}
+
+          {welcomeOffer && (
+            <div className="mt-6 overflow-hidden rounded-2xl border border-brand-500/40 bg-gradient-to-br from-brand-900/60 via-night-800 to-night-800 shadow-glow">
+              <div className="p-5">
+                <p className="text-xs font-bold uppercase tracking-widest text-brand-300">
+                  A gift before your order
+                </p>
+                <h2 className="mt-1 text-lg font-extrabold text-white">
+                  {welcomeOffer.reward_label || welcomeOffer.title}
+                </h2>
+                <p className="mt-1 text-sm text-brand-100/60">
+                  {describeReward(welcomeOffer)} — claim it before you order.
+                </p>
+                <button
+                  onClick={() => setClaimOpen(true)}
+                  className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-brand-500 to-brand-400 py-3 text-sm font-bold text-white transition hover:from-brand-400 hover:to-brand-300"
+                >
+                  <Gift size={16} /> Claim reward
+                </button>
+              </div>
+            </div>
           )}
 
           <button

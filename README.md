@@ -4,8 +4,9 @@ A multi-restaurant platform that automates the restaurant customer journey — f
 
 Built with **React + TypeScript (Vite)**, **Tailwind CSS** and **Supabase** (PostgreSQL, Auth, Row Level Security).
 
-## Current status: Phase 1 — Restaurant Digital Entry & QR System
+## Current status: Phase 2 — Welcome Offer & Customer Information Capture
 
+### Phase 1 — Restaurant Digital Entry & QR System
 - Restaurant digital profiles (name, logo, cover, description, address, contact, hours, socials)
 - Restaurant-specific public URLs: `/r/<slug>` and table-specific `/r/<slug>/t/<tableCode>`
 - Unique QR codes per restaurant and per table
@@ -14,12 +15,23 @@ Built with **React + TypeScript (Vite)**, **Tailwind CSS** and **Supabase** (Pos
 - Mobile-first public landing experience, dark purple premium design system
 - Role-based access (`super_admin`, `restaurant_owner`, `staff`) with tenant isolation via RLS
 
+### Phase 2 — Welcome Offer & Customer Information Capture
+- Configurable welcome offers: free appetizer, percentage discount, fixed discount, custom reward
+- Offer controls: reward headline, validity period, max redemptions, expiry, pause/activate
+- "A gift before your order" claim flow on the customer landing page
+- Registration form: full name, phone, email, birthday with full client- and server-side validation
+- Consent management: required terms consent (reward processing) and optional marketing consent, recorded separately with timestamps
+- Duplicate-safe reward claiming via a security-definer RPC (`claim_welcome_offer`): existing customers are matched by email or phone and never receive duplicate active rewards
+- Single-use reward codes with expiry, redemption tracking, verifiable in the database
+- Owner dashboard: Offers management and Customers list (searchable, consent status visible)
+- Overview analytics extended with customer count and active rewards
+
 ## Setup
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. **Run the migration:** open the Supabase SQL Editor and run
-   [`supabase/migrations/0001_phase1_init.sql`](supabase/migrations/0001_phase1_init.sql).
-   This creates all tables, triggers and RLS policies.
+2. **Run the migrations:** open the Supabase SQL Editor and run, in order:
+   - [`supabase/migrations/0001_phase1_init.sql`](supabase/migrations/0001_phase1_init.sql)
+   - [`supabase/migrations/0002_phase2_welcome_offers.sql`](supabase/migrations/0002_phase2_welcome_offers.sql)
 3. **Configure the environment:**
 
    ```bash
@@ -72,7 +84,6 @@ The `guard_profile_update` trigger prevents role escalation through the profiles
 
 ## Roadmap
 
-- Phase 2 — Welcome offer & customer information capture
 - Phase 3 — AI digital menu
 - Phase 4 — AI menu intelligence & ordering
 - Phase 5 — Google reviews & customer feedback
