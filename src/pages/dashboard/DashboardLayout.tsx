@@ -1,14 +1,15 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { LayoutDashboard, QrCode, Store, Ticket, Users, LogOut, UtensilsCrossed } from 'lucide-react'
+import { LayoutDashboard, QrCode, Store, Ticket, Users, UtensilsCrossed, LogOut } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { Spinner } from '../../components/ui'
 
 const navItems = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard, end: true },
-  { to: '/dashboard/profile', label: 'Restaurant Profile', icon: Store, end: false },
-  { to: '/dashboard/qr', label: 'QR Codes', icon: QrCode, end: false },
+  { to: '/dashboard/menu', label: 'Menu', icon: UtensilsCrossed, end: false },
   { to: '/dashboard/offers', label: 'Offers', icon: Ticket, end: false },
   { to: '/dashboard/customers', label: 'Customers', icon: Users, end: false },
+  { to: '/dashboard/qr', label: 'QR Codes', icon: QrCode, end: false },
+  { to: '/dashboard/profile', label: 'Profile', icon: Store, end: false },
 ]
 
 export default function DashboardLayout() {

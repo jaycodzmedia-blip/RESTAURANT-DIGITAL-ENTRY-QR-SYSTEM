@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import {
-  ArrowRight,
   Clock,
   Facebook,
   Gift,
@@ -16,9 +15,18 @@ import {
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { formatDayHours, todayKey } from '../../lib/format'
-import { describeReward, DAYS, type Offer, type Restaurant, type RestaurantTable, type SocialLinks } from '../../lib/types'
-import { Alert, PageLoader } from '../../components/ui'
+import {
+  describeReward,
+  DAYS,
+  type MenuItem,
+  type Offer,
+  type Restaurant,
+  type RestaurantTable,
+  type SocialLinks,
+} from '../../lib/types'
+import { PageLoader } from '../../components/ui'
 import ClaimOfferModal from '../../components/ClaimOfferModal'
+import { MenuEmptyState, MenuSection } from '../../components/menu'
 
 type LoadState = 'loading' | 'ready' | 'not_found'
 
@@ -50,6 +58,30 @@ async function loadRestaurant(slug: string, code: string | undefined): Promise<L
     table = (tableData as RestaurantTable | null) ?? null
   }
   return { state: 'ready', restaurant, table }
+}
+
+async function loadWelcomeOffer(restaurantId: string): Promise<Offer | null> {
+  const { data } = await supabase
+    .from('offers')
+    .select('*')
+    .eq('restaurant_id', restaurantId)
+    .eq('is_active', true)
+    .lte('starts_at', new Date().toISOString())
+    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+    .order('created_at', { ascending: false })
+    .limit(1)
+  return (data as Offer[] | null)?.[0] ?? null
+}
+
+async function loadMenu(restaurantId: string): Promise<MenuItem[]> {
+  const { data } = await supabase
+    .from('menu_items')
+    .select('*')
+    .eq('restaurant_id', restaurantId)
+    .order('category')
+    .order('sort_order')
+    .order('name')
+  return (data as MenuItem[] | null) ?? []
 }
 
 function recordVisit(restaurant: Restaurant, table: RestaurantTable | null) {
@@ -96,25 +128,13 @@ const socialLabels: Record<keyof SocialLinks, string> = {
   x: 'X (Twitter)',
 }
 
-async function loadWelcomeOffer(restaurantId: string): Promise<Offer | null> {
-  const { data } = await supabase
-    .from('offers')
-    .select('*')
-    .eq('restaurant_id', restaurantId)
-    .eq('is_active', true)
-    .lte('starts_at', new Date().toISOString())
-    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
-    .order('created_at', { ascending: false })
-    .limit(1)
-  return (data as Offer[] | null)?.[0] ?? null
-}
-
 export default function RestaurantLanding() {
   const { slug, code } = useParams<{ slug: string; code: string }>()
   const [result, setResult] = useState<LoadResult>({ state: 'loading', restaurant: null, table: null })
   const [welcomeOffer, setWelcomeOffer] = useState<Offer | null>(null)
+  const [menu, setMenu] = useState<MenuItem[] | null>(null)
   const [claimOpen, setClaimOpen] = useState(false)
-  const [menuRequested, setMenuRequested] = useState(false)
+  const [activeCategory, setActiveCategory] = useState<string | null>(null)
 
   useEffect(() => {
     if (!slug) return
@@ -124,14 +144,37 @@ export default function RestaurantLanding() {
       setResult(res)
       if (res.state === 'ready' && res.restaurant) {
         recordVisit(res.restaurant, res.table)
-        const offer = await loadWelcomeOffer(res.restaurant.id)
-        if (!cancelled) setWelcomeOffer(offer)
+        const [offer, menuItems] = await Promise.all([
+          loadWelcomeOffer(res.restaurant.id),
+          loadMenu(res.restaurant.id),
+        ])
+        if (!cancelled) {
+          setWelcomeOffer(offer)
+          setMenu(menuItems)
+        }
       }
     })
     return () => {
       cancelled = true
     }
   }, [slug, code])
+
+  const categories = useMemo(() => {
+    if (!menu) return []
+    return [...new Set(menu.map((item) => item.category))]
+  }, [menu])
+
+  const featured = useMemo(() => menu?.filter((item) => item.is_featured && item.is_available) ?? [], [menu])
+
+  const itemsByCategory = useMemo(() => {
+    const grouped = new Map<string, MenuItem[]>()
+    for (const item of menu ?? []) {
+      const list = grouped.get(item.category) ?? []
+      list.push(item)
+      grouped.set(item.category, list)
+    }
+    return grouped
+  }, [menu])
 
   if (result.state === 'loading') return <PageLoader />
 
@@ -150,13 +193,18 @@ export default function RestaurantLanding() {
   const hours = restaurant.opening_hours
   const today = hours?.[todayKey()]
   const isOpen = today ? !today.closed : false
+  const scrollToCategory = (category: string) => {
+    setActiveCategory(category)
+    document.getElementById(`cat-${category}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
 
   return (
     <div className="glow-bg min-h-screen pb-16">
       {claimOpen && welcomeOffer && restaurant && (
         <ClaimOfferModal restaurant={restaurant} offer={welcomeOffer} onClose={() => setClaimOpen(false)} />
       )}
-      <div className="relative h-52 w-full overflow-hidden">
+
+      <div className="relative h-56 w-full overflow-hidden">
         {restaurant.cover_url ? (
           <img src={restaurant.cover_url} alt={restaurant.name} className="h-full w-full object-cover" />
         ) : (
@@ -213,22 +261,54 @@ export default function RestaurantLanding() {
             </div>
           )}
 
-          <button
-            onClick={() => setMenuRequested(true)}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-brand-600 to-brand-500 py-4 text-base font-bold text-white shadow-glow transition hover:from-brand-500 hover:to-brand-400"
-          >
-            View menu & order <ArrowRight size={18} />
-          </button>
-          {menuRequested && (
-            <div className="mt-3">
-              <Alert kind="info">
-                The digital menu and ordering launch in the next phase of the platform. Your visit has
-                been recorded — check back soon.
-              </Alert>
+          <section className="mt-8">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-lg font-extrabold text-white">Our menu</h2>
+              {categories.length > 0 && (
+                <span className="text-xs text-brand-200/40">
+                  {menu?.filter((i) => i.is_available).length ?? 0} items available
+                </span>
+              )}
             </div>
-          )}
 
-          <section className="mt-8 space-y-3 rounded-2xl border border-night-600 bg-night-800/60 p-5">
+            {categories.length > 1 && (
+              <nav className="sticky top-2 z-20 -mx-5 mb-5 overflow-x-auto px-5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <div className="flex w-max gap-2 rounded-full border border-night-600 bg-night-900/90 p-1.5 backdrop-blur">
+                  {categories.map((category) => (
+                    <button
+                      key={category}
+                      onClick={() => scrollToCategory(category)}
+                      className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                        activeCategory === category
+                          ? 'bg-brand-600 text-white shadow-glow'
+                          : 'text-brand-100/60 hover:bg-night-700 hover:text-brand-100'
+                      }`}
+                    >
+                      {category}
+                    </button>
+                  ))}
+                </div>
+              </nav>
+            )}
+
+            {featured.length > 0 && (
+              <MenuSection id="cat-featured" title="Chef's picks" items={featured} />
+            )}
+
+            {menu === null ? null : categories.length === 0 ? (
+              <MenuEmptyState />
+            ) : (
+              <div className="space-y-8">
+                {categories.map((category) => (
+                  <div key={category} id={`cat-${category}`} className="scroll-mt-20">
+                    <MenuSection id={`items-${category}`} title={category} items={itemsByCategory.get(category) ?? []} />
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="mt-10 space-y-3 rounded-2xl border border-night-600 bg-night-800/60 p-5">
             <h2 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-brand-200/70">
               <Clock size={15} /> Opening hours
             </h2>

@@ -1,3 +1,57 @@
+export interface MenuItem {
+  id: string
+  restaurant_id: string
+  category: string
+  name: string
+  description: string
+  price: number
+  currency: string
+  image_url: string | null
+  ingredients: string[]
+  allergens: string[]
+  dietary_labels: string[]
+  is_available: boolean
+  is_featured: boolean
+  sort_order: number
+  created_at: string
+  updated_at: string
+}
+
+export const MENU_CATEGORIES = [
+  'Appetizers',
+  'Mains',
+  'Pizza',
+  'Pasta',
+  'Desserts',
+  'Drinks',
+  'Specials',
+] as const
+
+export const COMMON_ALLERGENS = [
+  'Gluten',
+  'Dairy',
+  'Eggs',
+  'Peanuts',
+  'Tree nuts',
+  'Soy',
+  'Fish',
+  'Shellfish',
+  'Sesame',
+] as const
+
+export const DIETARY_LABELS = [
+  'Vegetarian',
+  'Vegan',
+  'Gluten-free',
+  'Spicy',
+  'Halal',
+] as const
+
+export function formatPrice(price: number | string, currency = 'GHS'): string {
+  const value = typeof price === 'string' ? Number(price) : price
+  return `${currency} ${value.toFixed(2)}`
+}
+
 export type UserRole = 'super_admin' | 'restaurant_owner' | 'staff'
 
 export type RewardType = 'free_appetizer' | 'percent_discount' | 'fixed_discount' | 'custom'

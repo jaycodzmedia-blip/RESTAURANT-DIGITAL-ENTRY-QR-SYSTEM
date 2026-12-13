@@ -26,6 +26,13 @@ Built with **React + TypeScript (Vite)**, **Tailwind CSS** and **Supabase** (Pos
 - Owner dashboard: Offers management and Customers list (searchable, consent status visible)
 - Overview analytics extended with customer count and active rewards
 
+### Phase 3 (menu display pulled forward) — Digital Menu
+- Database-backed menu items per restaurant (`menu_items`): category, name, description, price, image, ingredients, allergens, dietary labels, availability, featured flag
+- Professional customer menu page: hero cover, sticky category chips with smooth scroll, Chef's picks section, food-card grid with real images and elegant SVG placeholders for missing photos
+- Sold-out items visibly marked, never presented as available
+- Owner dashboard Menu manager: full CRUD, image URLs, allergen/dietary tagging, sold-out toggle, clearly-labeled sample-menu loader (deletable)
+- Full tenant isolation on menu data via RLS
+
 ## Setup
 
 1. **Create a Supabase project** at [supabase.com](https://supabase.com).

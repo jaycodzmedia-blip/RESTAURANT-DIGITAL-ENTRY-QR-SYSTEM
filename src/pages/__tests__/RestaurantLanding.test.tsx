@@ -53,6 +53,19 @@ vi.mock('../../lib/supabase', () => ({
           }),
         }
       }
+      if (table === 'menu_items') {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: () => ({
+                order: () => ({
+                  order: () => Promise.resolve({ data: mockMenuItems, error: null }),
+                }),
+              }),
+            }),
+          }),
+        }
+      }
       throw new Error(`unexpected table ${table}`)
     }),
   },
@@ -95,6 +108,45 @@ const mockTable = {
   created_at: '2026-01-01T00:00:00Z',
 }
 
+const mockMenuItems = [
+  {
+    id: 'item-1',
+    restaurant_id: 'rest-1',
+    category: 'Mains',
+    name: 'Grilled Lemon Chicken',
+    description: 'Charcoal-grilled chicken breast with lemon herbs.',
+    price: 85,
+    currency: 'GHS',
+    image_url: null,
+    ingredients: ['Chicken', 'Lemon'],
+    allergens: [],
+    dietary_labels: ['Gluten-free'],
+    is_available: true,
+    is_featured: true,
+    sort_order: 0,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'item-2',
+    restaurant_id: 'rest-1',
+    category: 'Mains',
+    name: 'Jollof Rice with Beef',
+    description: 'Smoky party jollof rice.',
+    price: 75,
+    currency: 'GHS',
+    image_url: null,
+    ingredients: ['Rice', 'Beef'],
+    allergens: [],
+    dietary_labels: ['Spicy'],
+    is_available: false,
+    is_featured: false,
+    sort_order: 1,
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  },
+]
+
 function renderAt(path: string) {
   return render(
     <MemoryRouter initialEntries={[path]}>
@@ -133,6 +185,22 @@ describe('RestaurantLanding', () => {
     expect(await screen.findByText('Table 3')).toBeInTheDocument()
     await waitFor(() => expect(insertVisit).toHaveBeenCalledTimes(1))
     expect(insertVisit.mock.calls[0][0].table_id).toBe('table-1')
+  })
+
+  it('renders the real menu from the database with prices', async () => {
+    renderAt('/r/sunset-lounge')
+    const chicken = await screen.findAllByText('Grilled Lemon Chicken')
+    expect(chicken.length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('GHS 85.00').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getByText("Chef's picks")).toBeInTheDocument()
+    expect(screen.getAllByText('Gluten-free').length).toBeGreaterThanOrEqual(1)
+  })
+
+  it('marks sold-out items instead of presenting them as available', async () => {
+    renderAt('/r/sunset-lounge')
+    await screen.findAllByText('Grilled Lemon Chicken')
+    expect(screen.getByText('Sold out')).toBeInTheDocument()
+    expect(screen.getByText('Jollof Rice with Beef')).toBeInTheDocument()
   })
 
   it('shows a not-found state for an unknown slug', async () => {
