@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { UtensilsCrossed } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { Alert, Button, Field, Input } from '../components/ui'
@@ -7,6 +7,9 @@ import { Alert, Button, Field, Input } from '../components/ui'
 export default function SignUp() {
   const { signUp } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const confirmEmail = (location.state as { confirmEmail?: boolean; email?: string } | null)?.confirmEmail === true
+  const confirmEmailAddress = (location.state as { email?: string } | null)?.email
   const [fullName, setFullName] = useState('')
   const [restaurantName, setRestaurantName] = useState('')
   const [email, setEmail] = useState('')
@@ -51,6 +54,14 @@ export default function SignUp() {
           <p className="mt-1 text-sm text-brand-200/50">Your digital menu and QR codes start here</p>
         </div>
         <form onSubmit={handleSubmit} className="space-y-4 rounded-2xl border border-night-600 bg-night-800/70 p-6 shadow-card">
+          {confirmEmail && (
+            <Alert kind="success">
+              Account created{confirmEmailAddress ? ` for ${confirmEmailAddress}` : ''}. We sent you a
+              confirmation link — open it in your email, then sign in below. You can also disable
+              "Confirm email" in Supabase (Authentication → Providers → Email) for instant sign-ups
+              during development.
+            </Alert>
+          )}
           {error && <Alert kind="error">{error}</Alert>}
           <Alert kind="info">
             By creating an account you agree that your restaurant profile is visible to customers who
