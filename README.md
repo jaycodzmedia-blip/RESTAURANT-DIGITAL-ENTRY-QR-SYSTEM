@@ -1,0 +1,82 @@
+# Restaurant Intelligence Platform
+
+A multi-restaurant platform that automates the restaurant customer journey — from QR-code entry through AI menus, ordering, loyalty, referrals and automated marketing.
+
+Built with **React + TypeScript (Vite)**, **Tailwind CSS** and **Supabase** (PostgreSQL, Auth, Row Level Security).
+
+## Current status: Phase 1 — Restaurant Digital Entry & QR System
+
+- Restaurant digital profiles (name, logo, cover, description, address, contact, hours, socials)
+- Restaurant-specific public URLs: `/r/<slug>` and table-specific `/r/<slug>/t/<tableCode>`
+- Unique QR codes per restaurant and per table
+- QR download in PNG and SVG, plus a print layout
+- Anonymous visit events with campaign/source (UTM) tracking
+- Mobile-first public landing experience, dark purple premium design system
+- Role-based access (`super_admin`, `restaurant_owner`, `staff`) with tenant isolation via RLS
+
+## Setup
+
+1. **Create a Supabase project** at [supabase.com](https://supabase.com).
+2. **Run the migration:** open the Supabase SQL Editor and run
+   [`supabase/migrations/0001_phase1_init.sql`](supabase/migrations/0001_phase1_init.sql).
+   This creates all tables, triggers and RLS policies.
+3. **Configure the environment:**
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Then set:
+
+   - `VITE_SUPABASE_URL` — your project URL
+   - `VITE_SUPABASE_ANON_KEY` — your anon/public key (safe for the browser; RLS protects data)
+   - `VITE_PUBLIC_BASE_URL` — optional; the public origin encoded into QR codes when not
+     running from the deployment origin itself
+
+   The anon key is public by design and never grants write access beyond what RLS allows.
+   The `service_role` key must never be placed in frontend code.
+
+4. **Email confirmation:** to test sign-up immediately, either disable email confirmation
+   (Supabase Dashboard → Authentication → Providers → Email → "Confirm email" off) or confirm
+   the address from the inbox.
+
+5. **Run:**
+
+   ```bash
+   npm install
+   npm run dev       # local dev server
+   npm test          # unit + component tests
+   npm run build     # production build
+   ```
+
+## Architecture
+
+```
+src/
+  lib/          Supabase client, types, QR URL building, formatting, slug helpers
+  context/      Auth context (session, profile, restaurant)
+  components/   Design-system primitives (Button, Input, Card, …), QrCard, RequireAuth
+  pages/
+    public/     Customer-facing landing experience (/r/:slug)
+    dashboard/  Owner dashboard: overview, profile, QR codes, print layout
+supabase/
+  migrations/   SQL schema + RLS policies (run in Supabase SQL Editor)
+```
+
+## Multi-tenant isolation
+
+Every restaurant only ever sees its own data. This is enforced in PostgreSQL via
+row level security: owners can read/update only the restaurant row they own, its tables and
+its visit events. Anonymous visitors can insert visit events but can never read any data.
+The `guard_profile_update` trigger prevents role escalation through the profiles table.
+
+## Roadmap
+
+- Phase 2 — Welcome offer & customer information capture
+- Phase 3 — AI digital menu
+- Phase 4 — AI menu intelligence & ordering
+- Phase 5 — Google reviews & customer feedback
+- Phase 6 — Automated birthday campaigns & reminders
+- Phase 7 — Loyalty & reward growth
+- Phase 8 — Referral & bring-a-friend system
+- Phase 9 — Continuous customer journey & automation engine
