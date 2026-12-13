@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply antialiased;
+  }
+  body {
+    @apply bg-night-950 text-brand-50 font-sans;
+  }
+  ::selection {
+    @apply bg-brand-500/40 text-white;
+  }
+}
+
+@layer components {
+  .glow-bg {
+    background:
+      radial-gradient(60rem 40rem at 70% -10%, rgba(124, 58, 237, 0.18), transparent 60%),
+      radial-gradient(40rem 30rem at 10% 110%, rgba(139, 92, 246, 0.12), transparent 60%),
+      #070609;
+  }
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 1px solid #d4d4d8 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
